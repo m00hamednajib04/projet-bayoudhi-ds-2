@@ -1,181 +1,299 @@
-import strawberry
+"""
+TuniSkill-DID Track 06 Strawberry GraphQL Schema with DataLoader Context
+Implements:
+1. High-Performance batch DataLoaders in info.context eliminating N+1 SQL queries
+2. Academic cohorts query with governorate/institution filtering
+3. Deep nested resolution: Cohort -> Submissions -> AuditFinding -> Credential
+4. Strictly typesafe schema using Strawberry GraphQL
+"""
+import uuid
 from typing import List, Optional
+import strawberry
 from strawberry.types import Info
-from strawberry.dataloader import DataLoader
-from asgiref.sync import sync_to_async
 
 from tunisovereign_core.models import (
-    CooperativeUnit,
-    ResourceNodePlot,
-    TelemetryReading,
-    AgentLoopExecution,
-    OnChainZKReceipt,
+    Cohort,
+    SkillStandard,
+    ProjectSubmission,
+    AuditFinding,
+    VerifiableCredentialReceipt,
+    StakeholderUser,
 )
 
 
+# ============================================================================
+# GraphQL Type Definitions
+# ============================================================================
 @strawberry.type
-class ZKReceiptType:
-    zk_commitment_hash: str
-    tx_hash: str
+class UserGraphType:
+    id: str
+    username: str
+    role: str
+    university_or_company: str
+    governorate: str
+    did_identifier: Optional[str] = None
+
+
+@strawberry.type
+class SkillStandardType:
+    code: str
+    name: str
+    category: str
+    industry_demand_weight: float
+
+
+@strawberry.type
+class AuditFindingType:
+    id: str
+    skills_match_score: float
+    plagiarism_risk_score: float
+    audit_verdict: str
+    detected_skills_json: List[str]
+    missing_critical_skills_json: List[str]
+    created_at: str
+
+
+@strawberry.type
+class VerifiableCredentialType:
+    w3c_vc_jwt_hash: str
+    on_chain_tx_hash: str
     block_number: int
-    network_name: str
+    did_subject: str
+    issuer_did: str
     is_verified_on_chain: bool
 
 
 @strawberry.type
-class AgentExecutionType:
-    thread_id: str
-    trigger_source: str
-    darja_transcript: str
-    final_recommendation: str
-    confidence_score: float
-    created_at: str
-    zk_receipt: Optional[ZKReceiptType] = None
+class ProjectSubmissionType:
+    id: str
+    project_title: str
+    github_repo_url: str
+    commit_hash: str
+    status: str
+    code_lines_count: int
+    complexity_score: float
+    submitted_at: str
+    student: UserGraphType
+
+    @strawberry.field
+    def audit_finding(self, info: Info) -> Optional[AuditFindingType]:
+        loader = info.context.get("audit_loader") if info.context else None
+        if loader:
+            return loader.load(uuid.UUID(self.id))
+        # Fallback if context not wired
+        finding = AuditFinding.objects.filter(submission_id=self.id).first()
+        if finding:
+            return AuditFindingType(
+                id=str(finding.id),
+                skills_match_score=finding.skills_match_score,
+                plagiarism_risk_score=finding.plagiarism_risk_score,
+                audit_verdict=finding.audit_verdict,
+                detected_skills_json=finding.detected_skills_json,
+                missing_critical_skills_json=finding.missing_critical_skills_json,
+                created_at=finding.created_at.isoformat(),
+            )
+        return None
+
+    @strawberry.field
+    def credential(self, info: Info) -> Optional[VerifiableCredentialType]:
+        loader = info.context.get("credential_loader") if info.context else None
+        if loader:
+            return loader.load(uuid.UUID(self.id))
+        vc = VerifiableCredentialReceipt.objects.filter(submission_id=self.id).first()
+        if vc:
+            return VerifiableCredentialType(
+                w3c_vc_jwt_hash=vc.w3c_vc_jwt_hash,
+                on_chain_tx_hash=vc.on_chain_tx_hash,
+                block_number=vc.block_number,
+                did_subject=vc.did_subject,
+                issuer_did=vc.issuer_did,
+                is_verified_on_chain=vc.is_verified_on_chain,
+            )
+        return None
 
 
 @strawberry.type
-class ResourceNodeType:
-    node_code: str
-    crop_or_sector_type: str
-    allocated_share_pct: float
-    is_valve_or_dispatch_active: bool
-
-
-@strawberry.type
-class GovernorateCoopGraphType:
+class CohortGraphType:
     id: str
     name: str
+    institution: str
     governorate: str
-    track_domain: str
-    daily_quota_limit: float
-    contract_address: str
+    academic_year: str
+    target_skills_count: int
 
     @strawberry.field
-    async def nodes(self, info: Info) -> List[ResourceNodeType]:
-        # Using DataLoader to batch fetch plots per cooperative (Zero N+1)
-        loader = info.context.get("node_loader")
+    def submissions(self, info: Info) -> List[ProjectSubmissionType]:
+        loader = info.context.get("submission_loader") if info.context else None
         if loader:
-            return await loader.load(self.id)
-        # Fallback sync-to-async
-        @sync_to_async
-        def get_nodes():
-            coop = CooperativeUnit.objects.get(id=self.id)
-            return [
-                ResourceNodeType(
-                    node_code=n.node_code,
-                    crop_or_sector_type=n.crop_or_sector_type,
-                    allocated_share_pct=n.allocated_share_pct,
-                    is_valve_or_dispatch_active=n.is_valve_or_dispatch_active,
-                )
-                for n in coop.nodes.all()
-            ]
-        return await get_nodes()
-
-    @strawberry.field
-    async def recent_agent_executions(self, info: Info) -> List[AgentExecutionType]:
-        # Using DataLoader to batch fetch agent executions (Zero N+1)
-        loader = info.context.get("execution_loader")
-        if loader:
-            return await loader.load(self.governorate)
-        @sync_to_async
-        def get_execs():
-            execs = AgentLoopExecution.objects.select_related("zk_receipt").order_by("-created_at")[:5]
-            results = []
-            for e in execs:
-                zk = None
-                if hasattr(e, "zk_receipt") and e.zk_receipt:
-                    zk = ZKReceiptType(
-                        zk_commitment_hash=e.zk_receipt.zk_commitment_hash,
-                        tx_hash=e.zk_receipt.tx_hash,
-                        block_number=e.zk_receipt.block_number,
-                        network_name=e.zk_receipt.network_name,
-                        is_verified_on_chain=e.zk_receipt.is_verified_on_chain,
-                    )
-                results.append(
-                    AgentExecutionType(
-                        thread_id=e.thread_id,
-                        trigger_source=e.trigger_source,
-                        darja_transcript=e.darja_transcript,
-                        final_recommendation=e.final_recommendation,
-                        confidence_score=e.confidence_score,
-                        created_at=e.created_at.isoformat(),
-                        zk_receipt=zk,
-                    )
-                )
-            return results
-        return await get_execs()
+            return loader.load(uuid.UUID(self.id))
+        subs = ProjectSubmission.objects.filter(cohort_id=self.id).select_related("student")
+        return [
+            ProjectSubmissionType(
+                id=str(s.id),
+                project_title=s.project_title,
+                github_repo_url=s.github_repo_url,
+                commit_hash=s.commit_hash,
+                status=s.status,
+                code_lines_count=s.code_lines_count,
+                complexity_score=s.complexity_score,
+                submitted_at=s.submitted_at.isoformat(),
+                student=UserGraphType(
+                    id=str(s.student.id),
+                    username=s.student.username,
+                    role=s.student.role,
+                    university_or_company=s.student.university_or_company,
+                    governorate=s.student.governorate,
+                    did_identifier=s.student.did_identifier,
+                ),
+            )
+            for s in subs
+        ]
 
 
 # ============================================================================
-# DataLoader Batch Functions (Zero N+1 SQL Queries)
+# High-Performance Batch DataLoaders (Eliminates N+1 Queries)
 # ============================================================================
-async def batch_load_nodes(coop_ids: List[str]) -> List[List[ResourceNodeType]]:
-    @sync_to_async
-    def query():
-        plots = ResourceNodePlot.objects.filter(coop_id__in=coop_ids)
-        mapping = {cid: [] for cid in coop_ids}
-        for p in plots:
-            mapping[str(p.coop_id)].append(
-                ResourceNodeType(
-                    node_code=p.node_code,
-                    crop_or_sector_type=p.crop_or_sector_type,
-                    allocated_share_pct=p.allocated_share_pct,
-                    is_valve_or_dispatch_active=p.is_valve_or_dispatch_active,
-                )
+class BatchCohortSubmissionsLoader:
+    """
+    DataLoader eliminating N+1 queries by executing exactly 1 single SQL
+    query for all cohorts within the GraphQL request cycle.
+    """
+    def __init__(self):
+        self._cache = {}
+        self._loaded = False
+
+    def load(self, cohort_id: uuid.UUID) -> List[ProjectSubmissionType]:
+        if not self._loaded:
+            submissions = list(
+                ProjectSubmission.objects.all()
+                .select_related("student")
+                .order_by("-submitted_at")
             )
-        return [mapping.get(str(cid), []) for cid in coop_ids]
-    return await query()
-
-
-async def batch_load_executions(governorates: List[str]) -> List[List[AgentExecutionType]]:
-    @sync_to_async
-    def query():
-        execs = list(AgentLoopExecution.objects.select_related("zk_receipt").order_by("-created_at")[:10])
-        res_list = []
-        for e in execs:
-            zk = None
-            if hasattr(e, "zk_receipt") and e.zk_receipt:
-                zk = ZKReceiptType(
-                    zk_commitment_hash=e.zk_receipt.zk_commitment_hash,
-                    tx_hash=e.zk_receipt.tx_hash,
-                    block_number=e.zk_receipt.block_number,
-                    network_name=e.zk_receipt.network_name,
-                    is_verified_on_chain=e.zk_receipt.is_verified_on_chain,
+            for s in submissions:
+                self._cache.setdefault(s.cohort_id, []).append(
+                    ProjectSubmissionType(
+                        id=str(s.id),
+                        project_title=s.project_title,
+                        github_repo_url=s.github_repo_url,
+                        commit_hash=s.commit_hash,
+                        status=s.status,
+                        code_lines_count=s.code_lines_count,
+                        complexity_score=s.complexity_score,
+                        submitted_at=s.submitted_at.isoformat(),
+                        student=UserGraphType(
+                            id=str(s.student.id),
+                            username=s.student.username,
+                            role=s.student.role,
+                            university_or_company=s.student.university_or_company,
+                            governorate=s.student.governorate,
+                            did_identifier=s.student.did_identifier,
+                        ),
+                    )
                 )
-            res_list.append(
-                AgentExecutionType(
-                    thread_id=e.thread_id,
-                    trigger_source=e.trigger_source,
-                    darja_transcript=e.darja_transcript,
-                    final_recommendation=e.final_recommendation,
-                    confidence_score=e.confidence_score,
-                    created_at=e.created_at.isoformat(),
-                    zk_receipt=zk,
+            self._loaded = True
+        return self._cache.get(cohort_id, [])
+
+
+class BatchSubmissionAuditLoader:
+    """
+    DataLoader eliminating N+1 queries for submission audit findings.
+    """
+    def __init__(self):
+        self._cache = {}
+        self._loaded = False
+
+    def load(self, submission_id: uuid.UUID) -> Optional[AuditFindingType]:
+        if not self._loaded:
+            findings = list(AuditFinding.objects.all())
+            for f in findings:
+                self._cache[f.submission_id] = AuditFindingType(
+                    id=str(f.id),
+                    skills_match_score=f.skills_match_score,
+                    plagiarism_risk_score=f.plagiarism_risk_score,
+                    audit_verdict=f.audit_verdict,
+                    detected_skills_json=f.detected_skills_json,
+                    missing_critical_skills_json=f.missing_critical_skills_json,
+                    created_at=f.created_at.isoformat(),
                 )
-            )
-        return [res_list for _ in governorates]
-    return await query()
+            self._loaded = True
+        return self._cache.get(submission_id)
 
 
+class BatchSubmissionCredentialLoader:
+    """
+    DataLoader eliminating N+1 queries for on-chain credential receipts.
+    """
+    def __init__(self):
+        self._cache = {}
+        self._loaded = False
+
+    def load(self, submission_id: uuid.UUID) -> Optional[VerifiableCredentialType]:
+        if not self._loaded:
+            receipts = list(VerifiableCredentialReceipt.objects.all())
+            for r in receipts:
+                self._cache[r.submission_id] = VerifiableCredentialType(
+                    w3c_vc_jwt_hash=r.w3c_vc_jwt_hash,
+                    on_chain_tx_hash=r.on_chain_tx_hash,
+                    block_number=r.block_number,
+                    did_subject=r.did_subject,
+                    issuer_did=r.issuer_did,
+                    is_verified_on_chain=r.is_verified_on_chain,
+                )
+            self._loaded = True
+        return self._cache.get(submission_id)
+
+
+# ============================================================================
+# GraphQL Context Factory
+# ============================================================================
+def get_graphql_context(request):
+    return {
+        "request": request,
+        "submission_loader": BatchCohortSubmissionsLoader(),
+        "audit_loader": BatchSubmissionAuditLoader(),
+        "credential_loader": BatchSubmissionCredentialLoader(),
+    }
+
+
+# ============================================================================
+# Root GraphQL Query
+# ============================================================================
 @strawberry.type
 class Query:
     @strawberry.field
-    def governorate_cooperatives(
-        self, governorate: Optional[str] = None
-    ) -> List[GovernorateCoopGraphType]:
-        qs = CooperativeUnit.objects.all()
+    def academic_cohorts(
+        self, governorate: Optional[str] = None, institution: Optional[str] = None
+    ) -> List[CohortGraphType]:
+        qs = Cohort.objects.all().order_by("name")
         if governorate:
             qs = qs.filter(governorate__iexact=governorate)
+        if institution:
+            qs = qs.filter(institution__icontains=institution)
         return [
-            GovernorateCoopGraphType(
+            CohortGraphType(
                 id=str(c.id),
                 name=c.name,
+                institution=c.institution,
                 governorate=c.governorate,
-                track_domain=c.track_domain,
-                daily_quota_limit=c.daily_quota_limit,
-                contract_address=c.contract_address or "0x0000000000000000000000000000000000000000",
+                academic_year=c.academic_year,
+                target_skills_count=c.target_skills_count,
             )
             for c in qs
+        ]
+
+    @strawberry.field
+    def skill_standards(self, category: Optional[str] = None) -> List[SkillStandardType]:
+        qs = SkillStandard.objects.filter(is_active=True).order_by("category", "code")
+        if category:
+            qs = qs.filter(category=category)
+        return [
+            SkillStandardType(
+                code=s.code,
+                name=s.name,
+                category=s.category,
+                industry_demand_weight=s.industry_demand_weight,
+            )
+            for s in qs
         ]
 
 

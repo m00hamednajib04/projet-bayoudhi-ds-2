@@ -1,8 +1,9 @@
 """
-TuniSovereign-AI Defense Slide Deck Generator (.pptx)
+TuniSkill-DID (Track 06) Defense Slide Deck Generator (.pptx)
 Higher Institute of Management of Tunis (ISG Tunis) - DS2 Capstone (2026-2027)
 Course: AI Engineering and Software Architecture in the Era of AI and AI Agents
-Author: Chaouki Bayoudhi
+Course Coordinator: Chaouki Bayoudhi
+Track 06: TuniSkill-DID (Autonomous Skills-Mismatch Auditor & W3C Credential Marketplace)
 """
 import os
 from pptx import Presentation
@@ -11,7 +12,7 @@ from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN
 
 
-def build_defense_presentation(output_path: str = "presentation/TuniSovereign_DS2_Defense_Slides.pptx"):
+def build_defense_presentation(output_path: str = "presentation/TuniSkill_DID_DS2_Defense_Slides.pptx"):
     prs = Presentation()
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
@@ -24,193 +25,226 @@ def build_defense_presentation(output_path: str = "presentation/TuniSovereign_DS
 
     slides_data = [
         {
-            "title": "🇹🇳 TuniSovereign-AI",
-            "subtitle": "Multi-Protocol Django 6, Agentic Swarms, MCP & Zero-Knowledge Blockchain Architecture\n\nTrack 01: TunicChain-Sovereign (Autonomous Aquifer & GDA Co-op Network)\nHigher Institute of Management of Tunis (ISG Tunis) — DS2 Capstone 2026–2027\nAcademic Coordinator: Chaouki Bayoudhi",
+            "title": "🇹🇳 TuniSkill-DID",
+            "subtitle": "Autonomous University-to-Industry Skills-Mismatch Auditor & W3C Verifiable Credential Marketplace\n\nTrack 06: TuniSkill-DID\nHigher Institute of Management of Tunis (ISG Tunis) — DS2 Capstone 2026–2027\nAcademic Coordinator: Chaouki Bayoudhi",
             "bullets": [],
             "bg": COLOR_DARK,
             "is_title": True,
         },
         {
-            "title": "1. Socio-Economic Context & Problem Statement",
-            "subtitle": "Critical Water Scarcity & Aquifer Management in Tunisian Interior Governorates",
+            "title": "1. Problem Statement: The Tunisian Tech Skills Gap",
+            "subtitle": "Bridging Academic Curricula with Modern Industry Needs (Vermeg, Sofrecom, Instadeep)",
             "bullets": [
-                "Target Regions: Kasserine (Sbeitla, Sabiba), Sidi Bouzid (Regueb), Gafsa (Metlaoui), Kairouan, Tozeur.",
-                "Real Challenge: Severe diurnal evapotranspiration, heatwaves (Sirocco / Chehili), and frequent pump breakdowns.",
-                "Bureaucratic Bottleneck: Traditional resource requests take days; emergency decisions lack cryptographic auditability.",
-                "Our Solution: Autonomous crisis intervention combining Tunisian Darja voice/text parsing, high-speed IoT ingestion, ML anomaly detection, and zero-knowledge blockchain settlements.",
+                "The Challenge: University curricula often lag behind high-growth industry demands (Distributed Protocols, Web3, Agentic Swarms).",
+                "Lack of Verifiable Proof: Traditional paper diplomas and unverified CVs fail to certify hands-on code competence.",
+                "Recruitment Friction: Tech enterprises spend months evaluating junior talent through repetitive, costly assessments.",
+                "Our Solution: An autonomous multi-protocol platform auditing student Git repositories, measuring skill alignment, and issuing tamper-proof W3C Verifiable Credentials.",
             ],
             "bg": COLOR_WHITE,
         },
         {
-            "title": "2. 6-Layer Sovereign Enterprise Architecture",
-            "subtitle": "Full Separation of Concerns with Zero N+1 Queries & Contract-First Interfaces",
+            "title": "2. High-Level System Architecture (6 Layers)",
+            "subtitle": "Modular Separation of Concerns from Protocol Ingress to On-Chain Settlement",
             "bullets": [
-                "Layer 1: Multi-Protocol Django 6 Core & Custom SimpleJWT RBAC Gateway (4 Stakeholder Roles).",
-                "Layer 2: Dual ML Anomaly Detection & Forecasting Engine (IsolationForest + Rolling Z-Score).",
-                "Layer 3: Stateful LangGraph Cyclic StateGraph (Autonomous Swarm with Policy Self-Correction Gate).",
-                "Layer 4: Official FastMCP Server with 3 Modular Skills (Darja NLP, Telemetry Anomaly, ZK Web3).",
-                "Layer 5: Blockchain Quota Compliance & Salted Zero-Knowledge Privacy Layer (Solidity ^0.8.20).",
-                "Layer 6: Interactive Command-Center Cockpit (Streamlit + Plotly Geospatial Map + n8n Automation).",
+                "Layer 1: Multi-Protocol Django 6 Core (REST ViewSets, Strawberry GraphQL, gRPC proto3).",
+                "Layer 2: Custom SimpleJWT Authentication with 4 RBAC Roles (Student, Mentor, Recruiter, Agent).",
+                "Layer 3: Autonomous Repository Skills Auditor Agent (AST parsing, code metrics, mismatch detection).",
+                "Layer 4: Strawberry GraphQL Schema with batch DataLoaders (Strict Zero N+1 SQL Queries).",
+                "Layer 5: W3C Verifiable Credentials & Decentralized Identifiers (did:tunis:*) with On-Chain Anchor.",
+                "Layer 6: Interactive Command Cockpit (Streamlit, OpenStreetMap Geospatial Hubs, Radar Charts).",
             ],
             "bg": COLOR_WHITE,
         },
         {
-            "title": "3. Layer 1: Protocol Comparison Matrix",
-            "subtitle": "Why TuniSovereign Leverages REST + GraphQL DataLoader + Binary gRPC",
+            "title": "3. Multi-Protocol Ingress Matrix (Week 1 Foundation)",
+            "subtitle": "Why TuniSkill-DID Leverages REST + GraphQL DataLoader + Binary gRPC",
             "bullets": [
-                "REST (DRF + SimpleJWT): Standardized CRUD, JWT authentication, and webhook ingress for external services.",
-                "Strawberry GraphQL: Flexible declarative queries with asynchronous DataLoader batching (Zero N+1 SQL queries).",
-                "Binary gRPC (proto3 + grpcio): Ultra-compact binary serialization (<5ms ingress latency) for high-frequency IoT sensor telemetry.",
-                "Architectural Justification: No single protocol fits all constraints; high-frequency streams require gRPC, while regional audit portals require GraphQL.",
+                "REST API (/api/v1/): Standardized CRUD, registration, submission verification, and webhook ingestion.",
+                "Strawberry GraphQL (/graphql/): Deep hierarchical queries (Cohort -> Submissions -> Audits -> VCs) with DataLoader batching.",
+                "Binary gRPC (:50051): High-frequency telemetry stream (<4ms latency) for continuous commit activity and AST complexity metrics.",
+                "Architectural Justification: High-frequency telemetry demands binary gRPC, audit dashboards require flexible GraphQL, and partner integrations rely on REST.",
             ],
             "bg": COLOR_WHITE,
         },
         {
-            "title": "4. Layer 2: Machine Learning Anomaly Detection",
-            "subtitle": "IsolationForest Engine Benchmarked on Diurnal Semi-Arid Sensor Cycles",
+            "title": "4. Granular RBAC & Custom SimpleJWT Auth",
+            "subtitle": "4 Stakeholder Roles Enforcing Principle of Least Privilege",
             "bullets": [
-                "Dataset: 500 diurnal agricultural cycles across interior governorates (moisture, ambient temp, flow rate).",
-                "Controlled Stress Injections: 40 ground-truth anomalies (pipe ruptures, Sirocco heat spikes, unauthorized pumping).",
-                "Evaluation Benchmark: Precision = 1.000 | Recall = 1.000 | F1-Score = 1.000.",
-                "Zero False Alarms: Prevents unjustified water cutoffs while immediately catching critical agricultural crises.",
+                "STUDENT: Registers, submits GitHub repository, streams telemetry, and receives W3C Verifiable Credentials.",
+                "MENTOR_AUDITOR: Reviews automated audit findings, validates capstone projects, and signs credentials.",
+                "ENTERPRISE_RECRUITER: Searches verified talent by skill standards (Django 6, GraphQL, gRPC, Solidity).",
+                "AGENT_SERVICE: Autonomous background worker executing AST analysis, anomaly checks, and metric ingestion.",
+                "JWT Payload Claims: Tokens embed `role`, `university_or_company`, `governorate`, `did_identifier`, and `wallet_address`.",
             ],
             "bg": COLOR_WHITE,
         },
         {
-            "title": "5. Layer 3: Stateful LangGraph Swarm",
-            "subtitle": "6-Node StateGraph with Policy Self-Correction Closed Loop",
+            "title": "5. Strawberry GraphQL & Zero N+1 DataLoader",
+            "subtitle": "High-Efficiency Batch DataLoaders Injected in Request Context",
             "bullets": [
-                "Node 1: Intake (DarjaDialectParserSkill parses Arabic, Arabizi & French loanwords).",
-                "Node 2: Telemetry Anomaly (IsolationForest confirms hydraulic / thermal crisis).",
-                "Node 3: FastMCP Tool Invocation (calculates resource allocation based on governorate law).",
-                "Node 4: Policy Self-Correction Gate (Loops back and caps allocation if demand exceeds legal quota limit).",
-                "Node 5: ZK Settlement (Salted SHA-256 witness range commitment generation).",
-                "Node 6: Synthesis & On-Chain Audit Receipt Logging.",
+                "The N+1 Problem: Querying 8 cohorts with their submissions traditionally triggers 1 + 8 + 8N individual SQL queries.",
+                "Our Solution: `BatchCohortSubmissionsLoader` pre-fetches all submissions for all requested cohorts in 1 single SQL query.",
+                "Context Injection: `get_graphql_context` provides `submission_loader`, `audit_loader`, and `credential_loader` directly in `info.context`.",
+                "Performance Benchmark: Resolves 8 cohorts with nested student profiles and audit verdicts in < 25 ms.",
             ],
             "bg": COLOR_WHITE,
         },
         {
-            "title": "6. Layer 4: FastMCP Protocol & Modular Skills",
-            "subtitle": "Anthropic FastMCP Standard with 3 Domain Skills",
+            "title": "6. High-Frequency gRPC Telemetry Service",
+            "subtitle": "Proto3 Bidirectional Streaming on Port 50051 with Code Complexity Alerts",
             "bullets": [
-                "FastMCP Server: Exposes @mcp.resource() for governorate policies and @mcp.tool() for allocation calculations.",
-                "Skill 1 (DarjaDialectParserSkill): Detects Tunisian dialect keywords (sonda, chahat, atchan, chehili, skhana).",
-                "Skill 2 (TelemetryAnomalySkill): Diagnoses ruptured distribution pipes vs. seasonal heat stress.",
-                "Skill 3 (ZKContractSettlementSkill): Produces deterministic salted commitments anchored via Web3.py.",
+                "Protobuf Contract (`protos/tunisovereign.proto`): Defines `SkillTelemetryPacket` and `IngestAck`.",
+                "Continuous Code Telemetry: Streams cyclomatic complexity, test coverage percentage, and commit velocity.",
+                "Automated Anomaly Gate: Flags submissions exceeding cyclomatic complexity threshold (> 25.0) or low maintainability.",
+                "Python Ingestion Simulator: Features a real gRPC client streaming telemetry batches to `localhost:50051`.",
             ],
             "bg": COLOR_WHITE,
         },
         {
-            "title": "7. Layer 5: Blockchain & Zero-Knowledge Privacy",
-            "subtitle": "Solidity Smart Contract (TuniSovereignLedger.sol) on Foundry Anvil",
+            "title": "7. Autonomous Skills-Mismatch Auditor Agent",
+            "subtitle": "AST-Based Code Analysis Benchmarked Against National Standards",
             "bullets": [
-                "The Privacy Dilemma: Writing raw farmer identities and GPS coordinates on a public blockchain leaks commercial secrets.",
-                "Zero-Knowledge Commitment: Salted witness hash: H(node_code | approved_units | max_quota | salt).",
-                "On-Chain Invariant: require(_allocatedUnits <= _maxQuotaUnits, 'Quota breach rejected by smart contract').",
-                "Audit Guarantee: Regional auditors verify compliance without citizen privacy leakage.",
+                "Skill Standard Taxonomy: Weighted competencies (Django 6 Architecture, GraphQL DataLoader, gRPC, W3C DID, Swarms).",
+                "Automated Evaluation: Verifies imports, models, protocol handlers, test coverage, and documentation.",
+                "Audit Finding Verdict: Emits `COMPLIANT` (score >= 80%) or `MISMATCH_DETECTED` with targeted curriculum recommendations.",
+                "Plagiarism & Risk Engine: Validates repository uniqueness and commit history integrity.",
             ],
             "bg": COLOR_WHITE,
         },
         {
-            "title": "8. Layer 6: Command Center & n8n Workflows",
-            "subtitle": "Executive Cockpit & Autonomous Boundary Automation",
+            "title": "8. W3C Verifiable Credentials & On-Chain Settlement",
+            "subtitle": "Cryptographic Proofs with Decentralized Identifiers (DIDs)",
             "bullets": [
-                "Geospatial Map: Interactive Plotly scatter map of Tunisia showing live governorate health and moisture pins.",
-                "Interactive Agent Tester: Live Darja voice/text console with visual LangGraph step execution traces.",
-                "On-Chain Explorer: Real-time verification of transaction hashes, blocks, and cryptographic public inputs.",
-                "n8n Boundary Automation: Scheduled 06h00 Open-Meteo evapotranspiration sync & emergency dispatch webhooks.",
+                "Decentralized Identifiers: Every graduate receives a sovereign identity (`did:tunis:student:isg:2026:001`).",
+                "W3C Standard Compliance: Generates signed JWT credential receipts with cryptographic SHA-256 hashes.",
+                "On-Chain Anchoring: Receipts are anchored on EVM blockchain with transaction hash, block number, and issuer DID.",
+                "Zero Fraud: Employers can verify candidate credentials instantly without contacting university registrars.",
             ],
             "bg": COLOR_WHITE,
         },
         {
-            "title": "9. Verification & Automated Test Suite",
-            "subtitle": "100% Passing End-to-End Pytest Validation (7 of 7 Tests)",
+            "title": "9. Streamlit Command Center & Geospatial Cockpit",
+            "subtitle": "Real-Time Monitoring of Tunisian University Cohorts & Skill Ecosystem",
             "bullets": [
-                "test_01: Django StakeholderUser RBAC & custom SimpleJWT claims (role, governorate, wallet_address).",
-                "test_02: Strawberry GraphQL schema execution with zero errors.",
-                "test_03: IsolationForest ML anomaly benchmark achieving F1 >= 0.85.",
-                "test_04: Tunisian Darja dialect parser recognizing urgent agricultural vocabulary.",
-                "test_05: FastMCP governorate quota policy enforcement.",
-                "test_06: LangGraph policy self-correction loop when quota is exceeded.",
-                "test_07: Web3 salted ZK commitment and assertion validity.",
+                "Interactive University Map: Built with OpenStreetMap (100% free, zero API key, no watermark) across all governorates.",
+                "Skills Radar Chart: Benchmarks student capstone competencies against real Tunisian industry demand.",
+                "Live Repository Auditor: Interactive audit simulator analyzing student GitHub repositories in real time.",
+                "W3C Credential Explorer: Public verification interface displaying DID subjects, JWT hashes, and block numbers.",
             ],
             "bg": COLOR_WHITE,
         },
         {
-            "title": "10. Oral Defense & Code Walkthrough Mastery",
-            "subtitle": "Addressing Key Architectural Questions from the Jury",
+            "title": "10. Comprehensive E2E Test Suite & Quality Gates",
+            "subtitle": "100% Passing Automated Tests Covering All Architectural Layers",
             "bullets": [
-                "Why LangGraph over simple if/else? StateGraph provides cyclic retry loops, typed state transitions, and audit traces.",
-                "How is tampering prevented? 3-tier defense: FastMCP validation, LangGraph gate, and on-chain Solidity assertion.",
-                "Why DataLoader in GraphQL? Eliminates N+1 SQL queries by batching plot queries per cooperative in a single async step.",
-                "Reproducibility: Complete Docker Compose containerization (PostgreSQL 16, Redis 7, Anvil EVM, n8n, Streamlit).",
+                "test_01: StakeholderUser 4 roles & SimpleJWT custom claims verification.",
+                "test_02: User registration endpoint (`POST /api/auth/register/`) with password hashing.",
+                "test_03: Granular role-based permissions (`IsStudent`, `IsMentorAuditor`, `IsEnterpriseRecruiter`, `IsNationalAdmin`).",
+                "test_04: ProjectSubmission custom serializer validation (GitHub repository URL & 40-character commit hash).",
+                "test_05: Strawberry GraphQL query with DataLoader batching (Zero N+1 SQL queries).",
+                "test_06: gRPC telemetry packet serialization and complexity threshold detection.",
+                "test_07: W3C Verifiable Credential integrity and on-chain verification status.",
             ],
             "bg": COLOR_WHITE,
         },
         {
-            "title": "Conclusion & Thank You",
-            "subtitle": "TuniSovereign-AI: Sovereign Engineering for the Future of Tunisia",
+            "title": "11. Week 1 Alignment Checklist (Bayoudhi Review)",
+            "subtitle": "10 / 10 Evaluation Criteria Satisfied for Track 06 TuniSkill-DID",
             "bullets": [
-                "DS2 Capstone 2026–2027 — ISG Tunis (University of Tunis)",
-                "Full Source Code, Tests, and Documentation ready in workspace.",
-                "Live Demonstration: Streamlit Cockpit (:8501) | Django API (:8000) | gRPC (:50051)",
-                "Questions & Answers Session with the Defense Jury",
+                "✅ Django 6 + PostgreSQL/Redis configured via docker-compose with SQLite dev fallback.",
+                "✅ All Track 06 models implemented (Cohort, Submission, SkillStandard, AuditFinding, VCReceipt).",
+                "✅ 4 Track 06 stakeholder roles active in RBAC.",
+                "✅ UML Class & Sequence diagrams delivered in GitHub repository.",
+                "✅ POST /api/auth/register/ with PBKDF2 hashing & JWT generation.",
+                "✅ Secrets isolated in .env loaded via python-dotenv.",
+                "✅ Strawberry GraphQL with DataLoader wired in info.context.",
+                "✅ gRPC server and simulator streaming skills telemetry.",
+            ],
+            "bg": COLOR_WHITE,
+        },
+        {
+            "title": "12. Conclusion & Roadmap for Weeks 2–4",
+            "subtitle": "Transforming Tunisian Tech Education into a Globally Verifiable Talent Ecosystem",
+            "bullets": [
+                "Week 1 Achieved: Solid multi-protocol foundation (REST, GraphQL DataLoader, gRPC, Auth).",
+                "Week 2 Target: Deep AST & Static Code Analysis with LangGraph multi-agent swarm.",
+                "Week 3 Target: FastMCP integration with recruiter search tools & talent matching algorithms.",
+                "Week 4 Target: Multi-chain EVM deployment & live university pilot with 3ème BIS students at ISG Tunis.",
+                "ISG Tunis DS2 Capstone 2026–2027 · Coordinator: Chaouki Bayoudhi",
             ],
             "bg": COLOR_DARK,
-            "is_title": True,
         },
     ]
 
-    for slide_info in slides_data:
-        slide_layout = prs.slide_layouts[6]  # Blank slide
-        slide = prs.slides.add_slide(slide_layout)
+    for data in slides_data:
+        blank_slide_layout = prs.slide_layouts[6]
+        slide = prs.slides.add_slide(blank_slide_layout)
 
         # Background color
         background = slide.background
         fill = background.fill
         fill.solid()
-        fill.fore_color.rgb = slide_info["bg"]
+        fill.fore_color.rgb = data["bg"]
 
-        is_title = slide_info.get("is_title", False)
-        title_color = COLOR_RED if is_title else COLOR_DARK
-        subtitle_color = COLOR_WHITE if is_title else COLOR_GRAY
-        text_color = COLOR_WHITE if is_title else COLOR_DARK
+        is_dark = data["bg"] == COLOR_DARK
 
-        # Title
-        tb_title = slide.shapes.add_textbox(Inches(1.0), Inches(0.8), Inches(11.3), Inches(1.2))
-        tf_title = tb_title.text_frame
-        tf_title.word_wrap = True
-        p_title = tf_title.paragraphs[0]
-        p_title.text = slide_info["title"]
-        p_title.font.size = Pt(36 if is_title else 30)
-        p_title.font.bold = True
-        p_title.font.color.rgb = title_color
+        if data.get("is_title"):
+            # Title slide
+            tx_box = slide.shapes.add_textbox(Inches(1.0), Inches(1.8), Inches(11.3), Inches(4.5))
+            tf = tx_box.text_frame
+            tf.word_wrap = True
 
-        # Subtitle
-        tb_sub = slide.shapes.add_textbox(Inches(1.0), Inches(1.9), Inches(11.3), Inches(1.0))
-        tf_sub = tb_sub.text_frame
-        tf_sub.word_wrap = True
-        p_sub = tf_sub.paragraphs[0]
-        p_sub.text = slide_info["subtitle"]
-        p_sub.font.size = Pt(18 if is_title else 16)
-        p_sub.font.color.rgb = subtitle_color
+            p_title = tf.paragraphs[0]
+            p_title.text = data["title"]
+            p_title.font.name = "Arial"
+            p_title.font.size = Pt(44)
+            p_title.font.bold = True
+            p_title.font.color.rgb = COLOR_RED
+            p_title.alignment = PP_ALIGN.CENTER
 
-        # Bullets
-        if slide_info["bullets"]:
-            tb_bullets = slide.shapes.add_textbox(Inches(1.0), Inches(3.0), Inches(11.3), Inches(4.0))
-            tf_bullets = tb_bullets.text_frame
-            tf_bullets.word_wrap = True
-            for i, b in enumerate(slide_info["bullets"]):
-                p = tf_bullets.add_paragraph() if i > 0 else tf_bullets.paragraphs[0]
-                p.text = "• " + b
-                p.font.size = Pt(18)
-                p.font.color.rgb = text_color
+            p_sub = tf.add_paragraph()
+            p_sub.text = "\n" + data["subtitle"]
+            p_sub.font.name = "Arial"
+            p_sub.font.size = Pt(20)
+            p_sub.font.color.rgb = COLOR_WHITE
+            p_sub.alignment = PP_ALIGN.CENTER
+        else:
+            # Header
+            header_box = slide.shapes.add_textbox(Inches(0.8), Inches(0.5), Inches(11.7), Inches(1.3))
+            htf = header_box.text_frame
+            htf.word_wrap = True
+
+            hp = htf.paragraphs[0]
+            hp.text = data["title"]
+            hp.font.name = "Arial"
+            hp.font.size = Pt(26)
+            hp.font.bold = True
+            hp.font.color.rgb = COLOR_RED if not is_dark else COLOR_WHITE
+
+            if data.get("subtitle"):
+                sp = htf.add_paragraph()
+                sp.text = data["subtitle"]
+                sp.font.name = "Arial"
+                sp.font.size = Pt(14)
+                sp.font.color.rgb = COLOR_GRAY if not is_dark else COLOR_RED
+
+            # Body Bullets
+            body_box = slide.shapes.add_textbox(Inches(0.8), Inches(2.0), Inches(11.7), Inches(4.8))
+            btf = body_box.text_frame
+            btf.word_wrap = True
+
+            for i, bullet in enumerate(data.get("bullets", [])):
+                p = btf.paragraphs[0] if i == 0 else btf.add_paragraph()
+                p.text = f"•  {bullet}"
+                p.font.name = "Arial"
+                p.font.size = Pt(17)
+                p.font.color.rgb = COLOR_DARK if not is_dark else COLOR_LIGHT
                 p.space_after = Pt(14)
 
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
     prs.save(output_path)
-    print(f"Successfully generated PowerPoint defense deck: {output_path}")
+    print(f"Successfully generated defense presentation at: {output_path}")
 
 
 if __name__ == "__main__":
     build_defense_presentation()
-

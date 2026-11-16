@@ -2,32 +2,33 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 from datetime import timedelta
 import random
-import uuid
 
 from tunisovereign_core.models import (
     StakeholderUser,
-    CooperativeUnit,
-    ResourceNodePlot,
-    TelemetryReading,
-    AnomalyAndForecastEvent,
-    AgentLoopExecution,
-    OnChainZKReceipt,
+    Cohort,
+    SkillStandard,
+    ProjectSubmission,
+    AuditFinding,
+    VerifiableCredentialReceipt,
+    SkillTelemetryReading,
 )
 
 
 class Command(BaseCommand):
-    help = "Seeds database with realistic Tunisian GDA cooperatives, nodes, users and telemetry data."
+    help = "Seeds database with realistic Track 06 TuniSkill-DID cohorts, students, standards, audits, and W3C credentials."
 
     def handle(self, *args, **options):
-        self.stdout.write("Seeding TuniSovereign database...")
+        self.stdout.write(self.style.MIGRATE_HEADING("Seeding TuniSkill-DID Track 06 database..."))
 
-        # 1. Create Users for all 4 RBAC Roles
+        # 1. Create Users for all 4 Track 06 RBAC Roles
         admin_user, _ = StakeholderUser.objects.get_or_create(
             username="admin_tunis",
             defaults={
-                "email": "admin@sovereign.tn",
-                "role": StakeholderUser.Role.NATIONAL_ADMIN,
+                "email": "admin@tuniskill.tn",
+                "role": StakeholderUser.Role.MENTOR_AUDITOR,
+                "university_or_company": "ISG Tunis / Ministère Enseignement Supérieur",
                 "governorate": "Tunis",
+                "did_identifier": "did:tunis:admin:isg:01",
                 "wallet_address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
                 "preferred_dialect": "ar-TN",
                 "is_staff": True,
@@ -38,11 +39,13 @@ class Command(BaseCommand):
         admin_user.save()
 
         auditor_user, _ = StakeholderUser.objects.get_or_create(
-            username="auditor_kasserine",
+            username="prof_bayoudhi_auditor",
             defaults={
-                "email": "auditor.kas@gda.tn",
-                "role": StakeholderUser.Role.REGIONAL_AUDITOR,
-                "governorate": "Kasserine",
+                "email": "homework.isg@gmail.com",
+                "role": StakeholderUser.Role.MENTOR_AUDITOR,
+                "university_or_company": "ISG Tunis (Institut Supérieur de Gestion de Tunis)",
+                "governorate": "Tunis",
+                "did_identifier": "did:tunis:auditor:isg:chaouki",
                 "wallet_address": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
                 "preferred_dialect": "ar-TN",
             },
@@ -50,133 +53,242 @@ class Command(BaseCommand):
         auditor_user.set_password("AuditorPass2026!")
         auditor_user.save()
 
-        farmer_user, _ = StakeholderUser.objects.get_or_create(
-            username="farmer_sbeitla",
+        student_user, _ = StakeholderUser.objects.get_or_create(
+            username="student_isg_01",
             defaults={
-                "email": "farmer.sbeitla@coop.tn",
-                "role": StakeholderUser.Role.COOP_MEMBER,
-                "governorate": "Kasserine",
+                "email": "student.isg@tuniskill.tn",
+                "role": StakeholderUser.Role.STUDENT,
+                "university_or_company": "ISG Tunis - 3ème BIS DS2",
+                "governorate": "Tunis",
+                "did_identifier": "did:tunis:student:isg:2026:001",
                 "wallet_address": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
                 "preferred_dialect": "ar-TN",
             },
         )
-        farmer_user.set_password("FarmerPass2026!")
-        farmer_user.save()
+        student_user.set_password("StudentPass2026!")
+        student_user.save()
 
-        agent_user, _ = StakeholderUser.objects.get_or_create(
-            username="agent_langgraph_mcp",
+        student_user_2, _ = StakeholderUser.objects.get_or_create(
+            username="student_insat_02",
             defaults={
-                "email": "agent@sovereign-ai.tn",
-                "role": StakeholderUser.Role.AGENT_SERVICE,
-                "governorate": "National",
+                "email": "student.insat@tuniskill.tn",
+                "role": StakeholderUser.Role.STUDENT,
+                "university_or_company": "INSAT - GL4 Software Engineering",
+                "governorate": "Ariana",
+                "did_identifier": "did:tunis:student:insat:2026:042",
+                "wallet_address": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+                "preferred_dialect": "ar-TN",
+            },
+        )
+        student_user_2.set_password("StudentPass2026!")
+        student_user_2.save()
+
+        recruiter_user, _ = StakeholderUser.objects.get_or_create(
+            username="recruiter_vermeg",
+            defaults={
+                "email": "recruiter@vermeg.com",
+                "role": StakeholderUser.Role.ENTERPRISE_RECRUITER,
+                "university_or_company": "Vermeg Tunisia (Financial Software)",
+                "governorate": "Tunis",
+                "did_identifier": "did:tunis:recruiter:vermeg:01",
                 "wallet_address": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
                 "preferred_dialect": "ar-TN",
             },
         )
-        agent_user.set_password("AgentService2026!")
+        recruiter_user.set_password("RecruiterPass2026!")
+        recruiter_user.save()
+
+        recruiter_user_2, _ = StakeholderUser.objects.get_or_create(
+            username="recruiter_sofrecom",
+            defaults={
+                "email": "careers@sofrecom.tn",
+                "role": StakeholderUser.Role.ENTERPRISE_RECRUITER,
+                "university_or_company": "Sofrecom Tunisie (Orange Group)",
+                "governorate": "Tunis",
+                "did_identifier": "did:tunis:recruiter:sofrecom:02",
+                "wallet_address": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+                "preferred_dialect": "ar-TN",
+            },
+        )
+        recruiter_user_2.set_password("RecruiterPass2026!")
+        recruiter_user_2.save()
+
+        agent_user, _ = StakeholderUser.objects.get_or_create(
+            username="agent_tuniskill_autonomous",
+            defaults={
+                "email": "agent@tuniskill.ai",
+                "role": StakeholderUser.Role.AGENT_SERVICE,
+                "university_or_company": "TuniSkill Autonomous Multi-Agent Swarm",
+                "governorate": "National",
+                "did_identifier": "did:tunis:agent:auditor:v1",
+                "wallet_address": "0x976EA74026E72CD55542b50F74776C7a40b95146",
+                "preferred_dialect": "ar-TN",
+            },
+        )
+        agent_user.set_password("AgentPass2026!")
         agent_user.save()
 
-        # 2. Create Cooperatives across Interior Governorates
-        coops_data = [
-            ("GDA Sbeitla & Sabiba Sovereign Water Co-op", "Kasserine", 4200.0, "0x5FbDB2315678afecb367f032d93F642f64180aa3"),
-            ("GDA Regueb Sidi Bouzid Agricultural Co-op", "Sidi_Bouzid", 4500.0, "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512"),
-            ("GDA Metlaoui & Gafsa Aquifer Association", "Gafsa", 3800.0, "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0"),
-            ("GDA Cherarda Kairouan Water Syndicate", "Kairouan", 4400.0, "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9"),
-            ("GDA Nefta & Tozeur Date Palms Water Co-op", "Tozeur", 4000.0, "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9"),
+        self.stdout.write(self.style.SUCCESS(f"Created 7 users representing all 4 roles."))
+
+        # 2. Create Skill Standards (National Industry Competencies)
+        standards_data = [
+            ("SKILL-DJANGO6-ARCH", "Django 6 Multi-Protocol Enterprise Backend", SkillStandard.Category.SOFTWARE_ARCHITECTURE, 1.00),
+            ("SKILL-GRAPHQL-DATALOADER", "Strawberry GraphQL Schema with Batch DataLoaders", SkillStandard.Category.SOFTWARE_ARCHITECTURE, 0.95),
+            ("SKILL-GRPC-STREAM", "Bidirectional proto3 gRPC Microservices", SkillStandard.Category.SOFTWARE_ARCHITECTURE, 0.90),
+            ("SKILL-W3C-DID", "W3C Verifiable Credentials & Decentralized Identifiers", SkillStandard.Category.BLOCKCHAIN_ZK, 0.95),
+            ("SKILL-AI-SWARM", "Autonomous LangGraph Swarm & Reasoning Loops", SkillStandard.Category.AI_ENGINEERING, 0.90),
+            ("SKILL-POSTGRES-REDIS", "High-Concurrency PostgreSQL & Redis Ingress", SkillStandard.Category.DATA_INTELLIGENCE, 0.85),
+            ("SKILL-DOCKER-ORCH", "Production Docker Compose Multi-Service Architecture", SkillStandard.Category.SOFTWARE_ARCHITECTURE, 0.85),
         ]
 
-        created_coops = []
-        for name, gov, quota, contract_addr in coops_data:
-            c, _ = CooperativeUnit.objects.get_or_create(
+        created_standards = []
+        for code, name, category, weight in standards_data:
+            std, _ = SkillStandard.objects.get_or_create(
+                code=code,
+                defaults={
+                    "name": name,
+                    "category": category,
+                    "industry_demand_weight": weight,
+                    "is_active": True,
+                },
+            )
+            created_standards.append(std)
+
+        self.stdout.write(self.style.SUCCESS(f"Created {len(created_standards)} national skill standards."))
+
+        # 3. Create Academic Cohorts
+        cohorts_data = [
+            ("3-BI & 3-BIS DS2 Capstone 2026-2027", "ISG Tunis (Institut Supérieur de Gestion)", "Tunis", "2026-2027", 7),
+            ("GL4 Distributed Systems Cohort 2026", "INSAT (Institut National des Sciences Appliquées)", "Ariana", "2026-2027", 6),
+            ("ESPRIT SIM Cloud & Web3 Capstone 2026", "ESPRIT (École Supérieure Privée d'Ingénierie)", "Ariana", "2026-2027", 6),
+            ("ENSI Software Engineering Final Year", "ENSI (École Nationale des Sciences de l'Informatique)", "Manouba", "2026-2027", 5),
+            ("FSEGS Sfax Data Science & AI Master", "FSEGS Sfax (Faculté des Sciences Éco et de Gestion)", "Sfax", "2026-2027", 5),
+            ("ISG Sousse Business Intelligence 2026", "ISG Sousse", "Sousse", "2026-2027", 4),
+            ("FSEG Mahdia FinTech & Audit Cohort", "FSEG Mahdia", "Mahdia", "2026-2027", 4),
+            ("FS Gafsa Computer Engineering 2026", "FS Gafsa", "Gafsa", "2026-2027", 4),
+        ]
+
+        created_cohorts = []
+        for name, inst, gov, year, skills_count in cohorts_data:
+            cohort, _ = Cohort.objects.get_or_create(
                 name=name,
                 defaults={
+                    "institution": inst,
                     "governorate": gov,
-                    "track_domain": "Track_01_TunicChain_Water_Agri",
-                    "daily_quota_limit": quota,
-                    "contract_address": contract_addr,
+                    "academic_year": year,
+                    "target_skills_count": skills_count,
                 },
             )
-            created_coops.append(c)
+            created_cohorts.append(cohort)
 
-        # 3. Create Resource Nodes
-        nodes_meta = [
-            ("KAS-SBEITLA-PLOT-04", created_coops[0], "Olive Orchards (Chemlali)"),
-            ("KAS-SABIBA-PLOT-02", created_coops[0], "Apple Orchards"),
-            ("SBZ-REGUEB-PLOT-02", created_coops[1], "Greenhouse Vegetables"),
-            ("GAF-METLAOUI-NODE-01", created_coops[2], "Deep Aquifer Pump #3"),
-            ("KAI-CHERARDA-PLOT-07", created_coops[3], "Cereal & Wheat Pivot"),
-            ("TOZ-NEFTA-OASIS-03", created_coops[4], "Deglet Nour Date Palm Oasis"),
+        self.stdout.write(self.style.SUCCESS(f"Created {len(created_cohorts)} university cohorts."))
+
+        # 4. Create Project Submissions
+        sub1, _ = ProjectSubmission.objects.get_or_create(
+            student=student_user,
+            project_title="TuniSkill-DID: Autonomous Skills-Mismatch Auditor & W3C Credential Marketplace",
+            defaults={
+                "cohort": created_cohorts[0],  # ISG Tunis
+                "github_repo_url": "https://github.com/m00hamednajib04/projet-bayoudhi-ds-2.git",
+                "commit_hash": "a8f3b9c7e1d4c2a5b6f0e9d8c7b6a5f4e3d2c1b0",
+                "status": ProjectSubmission.Status.SKILLS_VERIFIED,
+                "code_lines_count": 4850,
+                "complexity_score": 18.5,
+            },
+        )
+
+        sub2, _ = ProjectSubmission.objects.get_or_create(
+            student=student_user_2,
+            project_title="Web3 Decentralized Credential Protocol for Tunisian Engineering Graduates",
+            defaults={
+                "cohort": created_cohorts[1],  # INSAT
+                "github_repo_url": "https://github.com/insat-lab/web3-vc-issuer.git",
+                "commit_hash": "e1d4c2a5b6f0e9d8c7b6a5f4e3d2c1b0a8f3b9c7",
+                "status": ProjectSubmission.Status.IN_AUDIT,
+                "code_lines_count": 3200,
+                "complexity_score": 14.2,
+            },
+        )
+
+        self.stdout.write(self.style.SUCCESS("Created student project submissions."))
+
+        # 5. Create Audit Finding by Auditor / Agent
+        finding1, _ = AuditFinding.objects.get_or_create(
+            submission=sub1,
+            defaults={
+                "auditor_agent": agent_user,
+                "detected_skills_json": [
+                    "SKILL-DJANGO6-ARCH",
+                    "SKILL-GRAPHQL-DATALOADER",
+                    "SKILL-GRPC-STREAM",
+                    "SKILL-W3C-DID",
+                    "SKILL-AI-SWARM",
+                    "SKILL-POSTGRES-REDIS",
+                ],
+                "missing_critical_skills_json": [],
+                "skills_match_score": 96.5,
+                "plagiarism_risk_score": 0.02,
+                "audit_verdict": AuditFinding.Verdict.COMPLIANT,
+            },
+        )
+
+        finding2, _ = AuditFinding.objects.get_or_create(
+            submission=sub2,
+            defaults={
+                "auditor_agent": auditor_user,
+                "detected_skills_json": [
+                    "SKILL-W3C-DID",
+                    "SKILL-POSTGRES-REDIS",
+                    "SKILL-DOCKER-ORCH",
+                ],
+                "missing_critical_skills_json": [
+                    "SKILL-GRAPHQL-DATALOADER",
+                    "SKILL-GRPC-STREAM",
+                ],
+                "skills_match_score": 72.0,
+                "plagiarism_risk_score": 0.04,
+                "audit_verdict": AuditFinding.Verdict.MISMATCH_DETECTED,
+            },
+        )
+
+        self.stdout.write(self.style.SUCCESS("Created audit findings with skill match scores."))
+
+        # 6. Issue W3C Verifiable Credential Receipt
+        vc_receipt, _ = VerifiableCredentialReceipt.objects.get_or_create(
+            submission=sub1,
+            defaults={
+                "student": student_user,
+                "did_subject": student_user.did_identifier,
+                "issuer_did": auditor_user.did_identifier,
+                "w3c_vc_jwt_hash": "sha256:7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069",
+                "on_chain_tx_hash": "0x9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b",
+                "block_number": 1892045,
+                "is_verified_on_chain": True,
+            },
+        )
+
+        self.stdout.write(self.style.SUCCESS(f"Created on-chain W3C Credential receipt (TX: {vc_receipt.on_chain_tx_hash[:18]}...)."))
+
+        # 7. Seed Ingestion Telemetry Readings
+        now = timezone.now()
+        readings = [
+            (sub1, SkillTelemetryReading.MetricType.CODE_COMPLEXITY, 18.5, "gRPC"),
+            (sub1, SkillTelemetryReading.MetricType.TEST_COVERAGE, 94.0, "gRPC"),
+            (sub1, SkillTelemetryReading.MetricType.COMMIT_ACTIVITY, 12.0, "REST"),
+            (sub1, SkillTelemetryReading.MetricType.SKILL_INVOCATION, 45.0, "GraphQL"),
+            (sub2, SkillTelemetryReading.MetricType.CODE_COMPLEXITY, 14.2, "REST"),
+            (sub2, SkillTelemetryReading.MetricType.TEST_COVERAGE, 68.0, "REST"),
+            (sub2, SkillTelemetryReading.MetricType.COMMIT_ACTIVITY, 5.0, "REST"),
         ]
 
-        created_nodes = []
-        for code, coop, crop in nodes_meta:
-            n, _ = ResourceNodePlot.objects.get_or_create(
-                node_code=code,
-                defaults={
-                    "coop": coop,
-                    "owner": farmer_user,
-                    "crop_or_sector_type": crop,
-                    "allocated_share_pct": 16.6,
-                    "is_valve_or_dispatch_active": True,
-                },
-            )
-            created_nodes.append(n)
-
-        # 4. Generate Telemetry Readings
-        now = timezone.now()
-        rng = random.Random(42)
-        for node in created_nodes:
-            if not node.readings.exists():
-                for h in range(48):
-                    t = now - timedelta(hours=48 - h)
-                    # Diurnal wave
-                    moisture_val = 55.0 + 7.0 * (h % 24 - 12) / 12.0 + rng.uniform(-2, 2)
-                    temp_val = 28.0 + 8.0 * (12 - abs(h % 24 - 12)) / 12.0 + rng.uniform(-1, 1)
-                    TelemetryReading.objects.create(
-                        node=node,
-                        timestamp=t,
-                        metric_type=TelemetryReading.MetricType.SOIL_MOISTURE,
-                        value=round(moisture_val, 2),
-                        ingestion_protocol="gRPC",
-                    )
-                    TelemetryReading.objects.create(
-                        node=node,
-                        timestamp=t,
-                        metric_type=TelemetryReading.MetricType.TEMPERATURE,
-                        value=round(temp_val, 2),
-                        ingestion_protocol="gRPC",
-                    )
-
-        # 5. Seed sample Agent Loop Execution & On-Chain ZK Receipt
-        if not AgentLoopExecution.objects.filter(thread_id="ds2-kasserine-seed-001").exists():
-            exec_obj = AgentLoopExecution.objects.create(
-                thread_id="ds2-kasserine-seed-001",
-                trigger_source="Darja_Voice_Webhook",
-                darja_transcript="Ya khouya fi Kasserine el sonda habtet 28% wel skhana 37 darja, lazmenna maa urgent!",
-                parsed_intent_json={
-                    "governorate": "Kasserine",
-                    "intent": "URGENT_QUOTA_AND_ANOMALY_CHECK",
-                    "requested_units": 3200.0,
-                },
-                mcp_tools_invoked=["FastMCP::calculate_sovereign_quota_allocation"],
-                skills_executed=["DarjaDialectParserSkill", "TelemetryAnomalySkill", "ZKContractSettlementSkill"],
-                final_recommendation="Approved 3,200L emergency release for Plot KAS-SBEITLA-PLOT-04. Anchored on-chain via ZK commitment.",
-                confidence_score=0.942,
-            )
-            OnChainZKReceipt.objects.create(
-                agent_execution=exec_obj,
-                zk_commitment_hash="0x7b98ec43b497351b89efc11a002233445566778899aabbccddeeff0011223344",
-                public_inputs_json={
-                    "governorate": "Kasserine",
-                    "approved_units": 3200.0,
-                    "max_quota": 4200.0,
-                    "quota_compliance_verified": True,
-                },
-                tx_hash="0x3f8a901c2d4e6f8a1234567890abcdef1234567890abcdef1234567890abcdef",
-                block_number=1024,
-                network_name="Foundry-Anvil-Local (ChainID 31337)",
-                is_verified_on_chain=True,
+        for sub, metric, val, proto in readings:
+            SkillTelemetryReading.objects.create(
+                submission=sub,
+                metric_type=metric,
+                value=val,
+                ingestion_protocol=proto,
+                timestamp=now - timedelta(minutes=random.randint(5, 120)),
             )
 
-        self.stdout.write(self.style.SUCCESS("Successfully seeded TuniSovereign database!"))
-
+        self.stdout.write(self.style.SUCCESS(f"Created {len(readings)} skill telemetry readings."))
+        self.stdout.write(self.style.SUCCESS("Seeding completed successfully for Track 06 TuniSkill-DID!"))

@@ -2,31 +2,36 @@ syntax = "proto3";
 package tunisovereign;
 
 service TelemetryIngestService {
-  rpc StreamTelemetry (stream TelemetryPacket) returns (IngestAck);
-  rpc TriggerUrgentAudit (AuditRequest) returns (AuditResponse);
+  rpc StreamTelemetry (stream SkillTelemetryPacket) returns (IngestAck);
+  rpc TriggerUrgentAudit (SkillAuditRequest) returns (SkillAuditResponse);
 }
 
-message TelemetryPacket {
-  string node_code = 1;
-  string governorate = 2;
-  string metric_type = 3;
-  double value = 4;
-  string iso_timestamp = 5;
-  string signature_hmac = 6;
+message SkillTelemetryPacket {
+  string student_username = 1;
+  string university = 2;
+  string governorate = 3;
+  string repo_url = 4;
+  string metric_type = 5;
+  double value = 6;
+  string iso_timestamp = 7;
+  string signature_hmac = 8;
 }
 
 message IngestAck {
   int32 accepted_count = 1;
   bool anomaly_triggered = 2;
-  string agent_thread_id = 3;
+  string audit_thread_id = 3;
+  string status_message = 4;
 }
 
-message AuditRequest {
-  string node_code = 1;
-  string reason = 2;
+message SkillAuditRequest {
+  string student_username = 1;
+  string repo_url = 2;
+  string reason = 3;
 }
 
-message AuditResponse {
+message SkillAuditResponse {
   string status = 1;
   string tx_hash = 2;
+  double skills_match_score = 3;
 }

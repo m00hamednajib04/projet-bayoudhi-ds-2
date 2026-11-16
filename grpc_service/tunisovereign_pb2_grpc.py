@@ -36,13 +36,13 @@ class TelemetryIngestServiceStub:
         """
         self.StreamTelemetry = channel.stream_unary(
                 '/tunisovereign.TelemetryIngestService/StreamTelemetry',
-                request_serializer=tunisovereign__pb2.TelemetryPacket.SerializeToString,
+                request_serializer=tunisovereign__pb2.SkillTelemetryPacket.SerializeToString,
                 response_deserializer=tunisovereign__pb2.IngestAck.FromString,
                 _registered_method=True)
         self.TriggerUrgentAudit = channel.unary_unary(
                 '/tunisovereign.TelemetryIngestService/TriggerUrgentAudit',
-                request_serializer=tunisovereign__pb2.AuditRequest.SerializeToString,
-                response_deserializer=tunisovereign__pb2.AuditResponse.FromString,
+                request_serializer=tunisovereign__pb2.SkillAuditRequest.SerializeToString,
+                response_deserializer=tunisovereign__pb2.SkillAuditResponse.FromString,
                 _registered_method=True)
 
 
@@ -66,13 +66,13 @@ def add_TelemetryIngestServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
             'StreamTelemetry': grpc.stream_unary_rpc_method_handler(
                     servicer.StreamTelemetry,
-                    request_deserializer=tunisovereign__pb2.TelemetryPacket.FromString,
+                    request_deserializer=tunisovereign__pb2.SkillTelemetryPacket.FromString,
                     response_serializer=tunisovereign__pb2.IngestAck.SerializeToString,
             ),
             'TriggerUrgentAudit': grpc.unary_unary_rpc_method_handler(
                     servicer.TriggerUrgentAudit,
-                    request_deserializer=tunisovereign__pb2.AuditRequest.FromString,
-                    response_serializer=tunisovereign__pb2.AuditResponse.SerializeToString,
+                    request_deserializer=tunisovereign__pb2.SkillAuditRequest.FromString,
+                    response_serializer=tunisovereign__pb2.SkillAuditResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -100,7 +100,7 @@ class TelemetryIngestService:
             request_iterator,
             target,
             '/tunisovereign.TelemetryIngestService/StreamTelemetry',
-            tunisovereign__pb2.TelemetryPacket.SerializeToString,
+            tunisovereign__pb2.SkillTelemetryPacket.SerializeToString,
             tunisovereign__pb2.IngestAck.FromString,
             options,
             channel_credentials,
@@ -127,8 +127,8 @@ class TelemetryIngestService:
             request,
             target,
             '/tunisovereign.TelemetryIngestService/TriggerUrgentAudit',
-            tunisovereign__pb2.AuditRequest.SerializeToString,
-            tunisovereign__pb2.AuditResponse.FromString,
+            tunisovereign__pb2.SkillAuditRequest.SerializeToString,
+            tunisovereign__pb2.SkillAuditResponse.FromString,
             options,
             channel_credentials,
             insecure,

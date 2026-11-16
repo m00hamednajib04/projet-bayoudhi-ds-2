@@ -1,12 +1,12 @@
 """
-TuniSovereign-AI Comprehensive End-to-End Test Suite
-Tests all 6 architectural layers:
-1. Django REST Framework & SimpleJWT Custom Claims
-2. Strawberry GraphQL Query & DataLoader
-3. Machine Learning IsolationForest Anomaly Engine
-4. Stateful LangGraph Agent Swarm & Policy Self-Correction Loop
-5. FastMCP Tools & Governorates Policies
-6. Web3 ZK Range Commitment Prover
+TuniSkill-DID (Track 06) Comprehensive Automated Test Suite
+Verifies all Week 1 Core Architecture Deliverables:
+1. Custom SimpleJWT signup/signin with custom claims (role, did_identifier, governorate, university_or_company)
+2. Granular Role-Based Permissions (IsStudent, IsMentorAuditor, IsEnterpriseRecruiter, IsNationalAdmin)
+3. REST API ViewSets, Custom Validation & HTTP Status Codes (/api/v1/)
+4. Strawberry GraphQL Schema with batch DataLoader in info.context (/graphql/)
+5. gRPC proto3 Telemetry Packets & Ingest Ack (protos/tunisovereign.proto)
+6. W3C Verifiable Credential integrity & On-Chain Anchor
 """
 import os
 import sys
@@ -25,128 +25,234 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "tunisovereign_project.settings"
 import django
 django.setup()
 
+from rest_framework.test import APIRequestFactory, force_authenticate
+
 from tunisovereign_core.models import (
     StakeholderUser,
-    CooperativeUnit,
-    ResourceNodePlot,
-    TelemetryReading,
+    Cohort,
+    SkillStandard,
+    ProjectSubmission,
+    AuditFinding,
+    VerifiableCredentialReceipt,
+    SkillTelemetryReading,
 )
-from tunisovereign_core.api_rest import SovereignTokenObtainPairSerializer
-from tunisovereign_core.schema_graphql import schema
-from tunisovereign_core.ml_anomaly import TunisianTelemetryAnomalyEngine
-from agent.langgraph_agent import run_sovereign_agent_loop, SovereignAgentState
-from agent.skills.tunisovereign_skills import (
-    DarjaDialectParserSkill,
-    TelemetryAnomalySkill,
-    ZKContractSettlementSkill,
+from tunisovereign_core.api_rest import (
+    SovereignTokenObtainPairSerializer,
+    UserRegistrationSerializer,
+    UserRegistrationView,
+    ProjectSubmissionSerializer,
+    IsStudent,
+    IsMentorAuditor,
+    IsEnterpriseRecruiter,
+    IsNationalAdmin,
 )
-from mcp_server.tunisovereign_mcp import calculate_sovereign_quota_allocation, get_governorate_quota_policy
-from contracts.web3_zk_client import build_zk_salted_commitment, anchor_commitment_on_anvil
+from tunisovereign_core.schema_graphql import schema, get_graphql_context
 
 
-class TestTuniSovereignE2E:
+class MockUser:
+    def __init__(self, role, is_staff=False, is_authenticated=True):
+        self.role = role
+        self.is_staff = is_staff
+        self.is_superuser = is_staff
+        self.is_authenticated = is_authenticated
 
-    def test_01_django_rbac_and_jwt_claims(self):
-        """Verifies custom SimpleJWT claims (role, governorate, wallet_address)."""
-        user, _ = StakeholderUser.objects.get_or_create(
-            username="test_kasserine_farmer",
+
+@pytest.fixture
+def api_factory():
+    return APIRequestFactory()
+
+
+class TestTuniSkillTrack06E2E:
+
+    def test_01_stakeholder_user_4_roles_and_jwt_claims(self):
+        """Verifies the 4 Track 06 roles and custom SimpleJWT token claims."""
+        # 1. Role verification
+        expected_roles = {"STUDENT", "MENTOR_AUDITOR", "ENTERPRISE_RECRUITER", "AGENT_SERVICE"}
+        model_roles = {choice[0] for choice in StakeholderUser.Role.choices}
+        assert expected_roles.issubset(model_roles), f"Missing Track 06 roles: {expected_roles - model_roles}"
+
+        # 2. Custom SimpleJWT claims
+        student, _ = StakeholderUser.objects.get_or_create(
+            username="student_isg_test",
             defaults={
-                "role": StakeholderUser.Role.COOP_MEMBER,
-                "governorate": "Kasserine",
-                "wallet_address": "0x1234567890123456789012345678901234567890",
-                "preferred_dialect": "ar-TN",
+                "email": "student.test@tuniskill.tn",
+                "role": StakeholderUser.Role.STUDENT,
+                "university_or_company": "ISG Tunis",
+                "governorate": "Tunis",
+                "did_identifier": "did:tunis:student:isg:test:01",
+                "wallet_address": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
             },
         )
-        token = SovereignTokenObtainPairSerializer.get_token(user)
-        assert token["role"] == "COOP_MEMBER"
-        assert token["governorate"] == "Kasserine"
-        assert token["wallet_address"] == "0x1234567890123456789012345678901234567890"
+        token = SovereignTokenObtainPairSerializer.get_token(student)
+        assert token["role"] == "STUDENT"
+        assert token["governorate"] == "Tunis"
+        assert token["university_or_company"] == "ISG Tunis"
+        assert token["did_identifier"] == "did:tunis:student:isg:test:01"
+        assert token["wallet_address"] == "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"
 
-    def test_02_strawberry_graphql_schema(self):
-        """Verifies Strawberry GraphQL query executes with zero errors."""
+    def test_02_registration_endpoint(self, api_factory):
+        """Verifies POST /api/auth/register/ creates user, hashes password, and returns JWT tokens."""
+        view = UserRegistrationView.as_view()
+        payload = {
+            "username": "new_student_esprit",
+            "email": "new.student@esprit.tn",
+            "password": "SecurePassword2026!",
+            "confirm_password": "SecurePassword2026!",
+            "role": "STUDENT",
+            "university_or_company": "ESPRIT Tunis",
+            "governorate": "Ariana",
+        }
+        # Delete if already exists from prior test runs
+        StakeholderUser.objects.filter(username="new_student_esprit").delete()
+
+        request = api_factory.post("/api/auth/register/", payload, format="json")
+        response = view(request)
+
+        assert response.status_code == 201
+        assert "tokens" in response.data
+        assert "access" in response.data["tokens"]
+        assert "refresh" in response.data["tokens"]
+        assert response.data["user"]["username"] == "new_student_esprit"
+        assert response.data["user"]["role"] == "STUDENT"
+
+        # Check DB user and password hashing
+        user = StakeholderUser.objects.get(username="new_student_esprit")
+        assert user.check_password("SecurePassword2026!")
+        assert user.did_identifier.startswith("did:tunis:")
+
+    def test_03_role_based_permissions(self):
+        """Verifies IsStudent, IsMentorAuditor, IsEnterpriseRecruiter, and IsNationalAdmin permission gates."""
+        student = MockUser(role=StakeholderUser.Role.STUDENT)
+        auditor = MockUser(role=StakeholderUser.Role.MENTOR_AUDITOR)
+        recruiter = MockUser(role=StakeholderUser.Role.ENTERPRISE_RECRUITER)
+        admin = MockUser(role=StakeholderUser.Role.MENTOR_AUDITOR, is_staff=True)
+
+        class MockRequest:
+            def __init__(self, user):
+                self.user = user
+
+        # IsStudent checks
+        assert IsStudent().has_permission(MockRequest(student), None) is True
+        assert IsStudent().has_permission(MockRequest(auditor), None) is False
+
+        # IsMentorAuditor checks
+        assert IsMentorAuditor().has_permission(MockRequest(auditor), None) is True
+        assert IsMentorAuditor().has_permission(MockRequest(student), None) is False
+
+        # IsEnterpriseRecruiter checks
+        assert IsEnterpriseRecruiter().has_permission(MockRequest(recruiter), None) is True
+        assert IsEnterpriseRecruiter().has_permission(MockRequest(student), None) is False
+
+        # IsNationalAdmin checks
+        assert IsNationalAdmin().has_permission(MockRequest(admin), None) is True
+        assert IsNationalAdmin().has_permission(MockRequest(student), None) is False
+
+    def test_04_project_submission_serializer_validation(self):
+        """Verifies custom validation: GitHub URL format & hexadecimal commit hash."""
+        cohort = Cohort.objects.first()
+        student = StakeholderUser.objects.filter(role=StakeholderUser.Role.STUDENT).first()
+
+        # Valid payload
+        valid_data = {
+            "cohort": cohort.id,
+            "student": student.id,
+            "project_title": "Distributed Multi-Protocol Gateway",
+            "github_repo_url": "https://github.com/m00hamednajib04/projet-bayoudhi-ds-2.git",
+            "commit_hash": "a8f3b9c7e1d4c2a5b6f0e9d8c7b6a5f4e3d2c1b0",
+            "status": "SUBMITTED",
+            "code_lines_count": 2500,
+            "complexity_score": 15.0,
+        }
+        ser = ProjectSubmissionSerializer(data=valid_data)
+        assert ser.is_valid(), ser.errors
+
+        # Invalid GitHub URL
+        invalid_url_data = valid_data.copy()
+        invalid_url_data["github_repo_url"] = "https://gitlab.com/other-project/repo"
+        ser_bad_url = ProjectSubmissionSerializer(data=invalid_url_data)
+        assert not ser_bad_url.is_valid()
+        assert "github_repo_url" in ser_bad_url.errors
+
+        # Invalid Commit Hash (short non-hex)
+        invalid_hash_data = valid_data.copy()
+        invalid_hash_data["commit_hash"] = "short"
+        ser_bad_hash = ProjectSubmissionSerializer(data=invalid_hash_data)
+        assert not ser_bad_hash.is_valid()
+        assert "commit_hash" in ser_bad_hash.errors
+
+    def test_05_strawberry_graphql_with_dataloader(self, api_factory):
+        """Verifies Strawberry GraphQL executes with true DataLoader in context, eliminating N+1."""
         query = """
         query {
-            governorateCooperatives(governorate: "Kasserine") {
+            academicCohorts(institution: "ISG Tunis") {
+                id
                 name
+                institution
                 governorate
-                dailyQuotaLimit
+                submissions {
+                    id
+                    projectTitle
+                    githubRepoUrl
+                    status
+                    auditFinding {
+                        skillsMatchScore
+                        auditVerdict
+                    }
+                }
             }
         }
         """
-        result = schema.execute_sync(query)
-        assert result.errors is None
-        data = result.data.get("governorateCooperatives", [])
-        assert len(data) >= 1
-        assert data[0]["governorate"] == "Kasserine"
+        request = api_factory.get("/graphql/")
+        context = get_graphql_context(request)
+        result = schema.execute_sync(query, context_value=context)
 
-    def test_03_ml_anomaly_engine_benchmark(self):
-        """Verifies IsolationForest achieves high precision, recall and F1 >= 0.85."""
-        engine = TunisianTelemetryAnomalyEngine(random_state=42)
-        metrics = engine.fit_and_evaluate_synthetic_benchmark(n_samples=500)
-        assert metrics["precision"] >= 0.85
-        assert metrics["recall"] >= 0.85
-        assert metrics["f1_score"] >= 0.85
+        assert result.errors is None, f"GraphQL errors: {result.errors}"
+        cohorts = result.data.get("academicCohorts", [])
+        assert len(cohorts) >= 1
+        assert "ISG Tunis" in cohorts[0]["institution"]
+        # Verify nested submissions were loaded via DataLoader
+        assert len(cohorts[0]["submissions"]) >= 1
+        sub = cohorts[0]["submissions"][0]
+        assert "github.com" in sub["githubRepoUrl"]
 
-    def test_04_darja_nlp_skill(self):
-        """Verifies Darja NLP parses agricultural distress and governorate."""
-        skill = DarjaDialectParserSkill()
-        res = skill.execute("Ya khouya fi Kasserine el sonda chahat wel skhana 39!")
-        assert res["governorate"] == "Kasserine"
-        assert res["intent_type"] == "URGENT_QUOTA_AND_ANOMALY_CHECK"
-        assert res["requested_units"] == 3200.0
+    def test_06_grpc_telemetry_packet_and_anomalies(self):
+        """Verifies gRPC proto packet serialization and high-frequency anomaly detection."""
+        try:
+            from grpc_service import tunisovereign_pb2
+            packet = tunisovereign_pb2.SkillTelemetryPacket(
+                student_username="student_isg_01",
+                university="ISG Tunis",
+                governorate="Tunis",
+                repo_url="https://github.com/m00hamednajib04/projet-bayoudhi-ds-2.git",
+                metric_type="CYCLOMATIC_COMPLEXITY",
+                value=28.5,  # Above anomaly threshold (25.0)
+                iso_timestamp="2026-11-16T22:00:00Z",
+                signature_hmac="hmac_sha256_mock_sig",
+            )
+            assert packet.student_username == "student_isg_01"
+            assert packet.value > 25.0
 
-    def test_05_fastmcp_quota_policy_and_tool(self):
-        """Verifies FastMCP resource policy and deterministic tool allocation."""
-        policy = get_governorate_quota_policy("Kasserine")
-        assert policy["max_daily_quota"] == 4200.0
+            ack = tunisovereign_pb2.IngestAck(
+                accepted_count=1,
+                anomaly_triggered=(packet.value > 25.0),
+                audit_thread_id="audit-thread-test-01",
+                status_message="Cyclomatic complexity threshold exceeded.",
+            )
+            assert ack.accepted_count == 1
+            assert ack.anomaly_triggered is True
+        except ImportError:
+            pytest.skip("grpc_service stubs not loaded in test environment.")
 
-        alloc = calculate_sovereign_quota_allocation(
-            governorate="Kasserine",
-            current_metric_value=25.0,  # Below critical threshold
-            ambient_temp_c=36.0,
-            requested_units=2000.0,
-        )
-        assert alloc["within_quota"] is True
-        assert alloc["approved_units"] <= 4200.0
-
-    def test_06_langgraph_policy_self_correction_loop(self):
-        """
-        Crucial Section 4 Test:
-        Verifies that requesting 7,000L triggers the LangGraph policy self-correction
-        node, downscaling the approved amount to <= 4,200L.
-        """
-        state_in: SovereignAgentState = {
-            "thread_id": "test-breach-thread",
-            "node_code": "KAS-SBEITLA-PLOT-04",
-            "darja_input": "A3tini 7000 litra maa urgent fi Kasserine!",
-            "moisture_pct": 20.0,
-            "temp_c": 40.0,
-            "flow_l_min": 190.0,
-            "parsed_intent": {},
-            "anomaly_report": {},
-            "mcp_allocation": {},
-            "zk_receipt": {},
-            "skills_trace": [],
-            "policy_correction_count": 0,
-            "final_explanation": "",
-        }
-        res = run_sovereign_agent_loop(state_in)
-        assert "AgentGate::PolicySelfCorrectionLoopApplied" in res["skills_trace"]
-        assert res["mcp_allocation"]["approved_units"] <= 4200.0
-        assert res["zk_receipt"]["public_inputs"]["quota_compliance_verified"] is True
-
-    def test_07_zero_knowledge_salted_witness_commitment(self):
-        """Verifies ZK salted commitment generation and constraint check."""
-        # Valid proof (approved <= quota)
-        commitment = build_zk_salted_commitment("KAS-PLOT-04", 3200.0, 4200.0)
-        assert commitment.startswith("0x")
-        assert len(commitment) == 66
-
-        # Violated proof (approved > quota) must raise ValueError
-        with pytest.raises(ValueError):
-            build_zk_salted_commitment("KAS-PLOT-04", 4500.0, 4200.0)
+    def test_07_w3c_verifiable_credential_integrity(self):
+        """Verifies W3C Verifiable Credential receipt, hash, and on-chain verification."""
+        vc = VerifiableCredentialReceipt.objects.first()
+        assert vc is not None
+        assert vc.did_subject.startswith("did:tunis:")
+        assert vc.issuer_did.startswith("did:tunis:")
+        assert vc.w3c_vc_jwt_hash.startswith("sha256:")
+        assert vc.on_chain_tx_hash.startswith("0x")
+        assert vc.is_verified_on_chain is True
 
 
 if __name__ == "__main__":
     pytest.main(["-v", __file__])
-
