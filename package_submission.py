@@ -1,5 +1,5 @@
 """
-TuniSovereign-AI Submission Packager Script
+TuniSkill-DID (Track 06) Submission Packager Script
 Generates a clean, compressed .zip archive ready for homework.isg@gmail.com
 Excludes virtual environments, caches, and temporary files.
 """
@@ -8,14 +8,14 @@ import zipfile
 from datetime import datetime
 
 EXCLUDE_DIRS = {
-    ".venv", "venv", "env", "__pycache__", ".pytest_cache", ".git", ".idea", ".vscode", "staticfiles"
+    ".venv", "venv", "env", "__pycache__", ".pytest_cache", ".git", ".idea", ".vscode", "staticfiles", "node_modules", ".gemini"
 }
 EXCLUDE_EXTS = {
     ".pyc", ".pyo", ".pyd", ".log", ".tmp"
 }
 
 
-def package_submission(archive_name: str = "TuniSovereign_Track01_Submission_ISG_2026.zip"):
+def package_submission(archive_name: str = "TuniSkill_DID_Track06_Submission_ISG_2026.zip"):
     project_root = os.path.dirname(os.path.abspath(__file__))
     output_zip = os.path.join(project_root, archive_name)
 
@@ -38,12 +38,14 @@ def package_submission(archive_name: str = "TuniSovereign_Track01_Submission_ISG
 
     size_mb = os.path.getsize(output_zip) / (1024 * 1024)
     print(f"Successfully packaged {count} files into '{archive_name}' ({size_mb:.2f} MB).")
-    print("\nSubmission Email Instructions:")
-    print("Recipient: homework.isg@gmail.com")
-    print("Subject: [DS2 2026-2027 - Track #01] TunicChain-Sovereign - [Your Section] - [Group Members]")
-    print("Deadline: Tuesday, December 8, 2026 at 23:59 (Tunis Time)")
+    print("\n" + "=" * 70)
+    print("SUBMISSION EMAIL INSTRUCTIONS")
+    print("=" * 70)
+    print(f"Recipient: homework.isg@gmail.com")
+    print(f"Subject: [DS2 2026-2027 - Track #06] TuniSkill-DID - [3ème BIS] - [Mohamed Najib + Moemen Riah]")
+    print(f"Deadline: Refer to course schedule")
+    print(f"Repository: https://github.com/m00hamednajib04/projet-bayoudhi-ds-2.git")
 
 
 if __name__ == "__main__":
     package_submission()
-

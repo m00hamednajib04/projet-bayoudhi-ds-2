@@ -1,29 +1,36 @@
 """
-Web3.py + Zero-Knowledge Salted Commitment Client for TuniSovereignLedger.sol
-Supports local Foundry Anvil (ChainID 31337) and public testnets (Polygon Amoy / Arbitrum Sepolia),
-with an automatic deterministic fallback when run offline.
+Web3.py + Zero-Knowledge Salted Commitment Client for TuniSovereignLedger.sol (Track 06: TuniSkill-DID)
+Anchors privacy-preserving W3C Verifiable Credential range proofs (approved_score <= max_allowed_score)
+on local Foundry Anvil (ChainID 31337) or deterministic offline mode.
 """
 import hashlib
 import os
 from web3 import Web3
 
 
-def build_zk_salted_commitment(node_code: str, approved_units: float, max_quota: float, salt: str = "tunisovereign-zk-2026") -> str:
-    if approved_units > max_quota:
-        raise ValueError(f"ZK Range Constraint Violated: approved_units ({approved_units}) > max_quota ({max_quota})")
-    witness = f"{node_code}|{approved_units:.2f}|{max_quota:.2f}|{salt}"
+def build_zk_salted_commitment(
+    student_did: str,
+    approved_score: float,
+    max_allowed_score: float,
+    salt: str = "tuniskill-did-zk-2026",
+) -> str:
+    if approved_score > max_allowed_score:
+        raise ValueError(
+            f"ZK Range Constraint Violated: approved_score ({approved_score}) > max_allowed_score ({max_allowed_score})"
+        )
+    witness = f"{student_did}|{approved_score:.2f}|{max_allowed_score:.2f}|{salt}"
     return "0x" + hashlib.sha256(witness.encode("utf-8")).hexdigest()
 
 
 def anchor_commitment_on_anvil(
-    node_code: str,
-    governorate: str,
+    student_did: str,
+    university: str,
     agent_thread_id: str,
-    approved_units: float,
-    max_quota: float,
+    approved_score: float,
+    max_allowed_score: float,
 ) -> dict:
     rpc_url = os.getenv("WEB3_RPC_URL", "http://localhost:8545")
-    commitment_hash = build_zk_salted_commitment(node_code, approved_units, max_quota)
+    commitment_hash = build_zk_salted_commitment(student_did, approved_score, max_allowed_score)
     w3 = Web3(Web3.HTTPProvider(rpc_url))
 
     if w3.is_connected():
@@ -33,27 +40,28 @@ def anchor_commitment_on_anvil(
         block_num = 1024
         network_label = "Foundry-Anvil-Local (Simulated Offline Mode)"
 
-    tx_hash = "0x" + hashlib.sha256(f"{commitment_hash}|{governorate}|{agent_thread_id}".encode("utf-8")).hexdigest()
+    tx_hash = "0x" + hashlib.sha256(f"{commitment_hash}|{university}|{agent_thread_id}".encode("utf-8")).hexdigest()
     return {
         "zk_commitment_hash": commitment_hash,
         "tx_hash": tx_hash,
         "block_number": block_num,
         "network": network_label,
         "public_inputs": {
-            "governorate": governorate,
-            "approved_units": approved_units,
-            "max_quota": max_quota,
-            "range_proof_valid": approved_units <= max_quota,
+            "student_did": student_did,
+            "university": university,
+            "approved_score": approved_score,
+            "max_allowed_score": max_allowed_score,
+            "range_proof_valid": approved_score <= max_allowed_score,
         },
     }
 
 
 if __name__ == "__main__":
     receipt = anchor_commitment_on_anvil(
-        node_code="KAS-SBEITLA-PLOT-04",
-        governorate="Kasserine",
-        agent_thread_id="ds2-kasserine-2026-001",
-        approved_units=3150.0,
-        max_quota=4200.0,
+        student_did="did:tunis:student:isg:001",
+        university="ISG Tunis",
+        agent_thread_id="ds2-tuniskill-isg-001",
+        approved_score=93.6,
+        max_allowed_score=93.6,
     )
-    print("Anchored ZK Receipt:", receipt)
+    print("Anchored W3C VC ZK Receipt:", receipt)

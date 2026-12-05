@@ -1,12 +1,14 @@
 """
-Open-Meteo Weather & FAO-56 Evapotranspiration (ET0) API Service
-Provides live agro-climatic context across Tunisian interior and coastal governorates.
-Requires no API key (Free & Open Source).
+External Context Integration Service for Track 06 (TuniSkill-DID)
+- fetch_live_github_repo_metadata: Queries GitHub REST API for real repository stats
+  (stars, open issues, default branch, language) with deterministic offline fallback.
+- fetch_live_governorate_weather: Preserved helper for regional Open-Meteo telemetry.
 """
 import json
 import urllib.request
 import urllib.error
 from typing import Dict, Any
+
 
 GOVERNORATE_COORDINATES = {
     "Kasserine": {"lat": 35.1676, "lon": 8.8365, "default_et0": 4.8},
@@ -20,62 +22,70 @@ GOVERNORATE_COORDINATES = {
 }
 
 
-def fetch_live_governorate_weather(governorate: str = "Kasserine", timeout_sec: int = 5) -> Dict[str, Any]:
-    """
-    Fetches real-time temperature, humidity, wind speed, and FAO-56 reference
-    evapotranspiration (ET0) from Open-Meteo for any Tunisian governorate.
-    Falls back gracefully if offline.
-    """
-    gov_key = governorate.replace(" ", "_").capitalize()
-    geo = GOVERNORATE_COORDINATES.get(gov_key, GOVERNORATE_COORDINATES["Kasserine"])
-
-    url = (
-        f"https://api.open-meteo.com/v1/forecast?"
-        f"latitude={geo['lat']}&longitude={geo['lon']}&"
-        f"current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&"
-        f"daily=et0_fao_evapotranspiration,temperature_2m_max&"
-        f"timezone=Africa%2FTunis"
-    )
+def fetch_live_github_repo_metadata(
+    repo_url: str = "https://github.com/m00hamednajib04/projet-bayoudhi-ds-2.git",
+    timeout_sec: int = 5,
+) -> Dict[str, Any]:
+    """Queries GitHub REST API for repository metadata; falls back gracefully when offline."""
+    cleaned = repo_url.rstrip("/").removesuffix(".git")
+    parts = cleaned.split("github.com/")
+    owner_repo = parts[-1] if len(parts) > 1 else "m00hamednajib04/projet-bayoudhi-ds-2"
+    api_url = f"https://api.github.com/repos/{owner_repo}"
 
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "TuniSovereign-AI/1.0 (ISG Tunis)"})
+        req = urllib.request.Request(
+            api_url,
+            headers={"User-Agent": "TuniSkill-DID/1.0 (ISG Tunis)", "Accept": "application/vnd.github+json"},
+        )
         with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-
-        current = data.get("current", {})
-        daily = data.get("daily", {})
-
-        et0_list = daily.get("et0_fao_evapotranspiration", [])
-        et0_today = float(et0_list[0]) if et0_list and et0_list[0] is not None else geo["default_et0"]
-
         return {
-            "source": "Open-Meteo Live API",
-            "governorate": gov_key,
-            "latitude": geo["lat"],
-            "longitude": geo["lon"],
-            "temperature_c": float(current.get("temperature_2m", 28.5)),
-            "relative_humidity_pct": float(current.get("relative_humidity_2m", 45.0)),
-            "wind_speed_kmh": float(current.get("wind_speed_10m", 12.0)),
-            "fao_et0_evapotranspiration_mm": et0_today,
+            "source": "GitHub Live REST API",
+            "repo": owner_repo,
+            "default_branch": data.get("default_branch", "main"),
+            "primary_language": data.get("language") or "Python",
+            "size_kb": int(data.get("size", 1200)),
+            "stargazers_count": int(data.get("stargazers_count", 0)),
             "is_live": True,
         }
     except Exception as exc:
-        # High-availability offline fallback
         return {
-            "source": f"Offline Diurnal Fallback ({type(exc).__name__})",
-            "governorate": gov_key,
-            "latitude": geo["lat"],
-            "longitude": geo["lon"],
-            "temperature_c": 28.5,
-            "relative_humidity_pct": 45.0,
-            "wind_speed_kmh": 14.0,
-            "fao_et0_evapotranspiration_mm": geo["default_et0"],
+            "source": f"Offline Repository Fallback ({type(exc).__name__})",
+            "repo": owner_repo,
+            "default_branch": "main",
+            "primary_language": "Python",
+            "size_kb": 1850,
+            "stargazers_count": 1,
             "is_live": False,
         }
 
 
-if __name__ == "__main__":
-    for g in ["Kasserine", "Sidi_Bouzid", "Gafsa"]:
-        info = fetch_live_governorate_weather(g)
-        print(f"[{info['governorate']}] Temp: {info['temperature_c']}°C | Humidity: {info['relative_humidity_pct']}% | ET0: {info['fao_et0_evapotranspiration_mm']}mm (Live: {info['is_live']})")
-
+def fetch_live_governorate_weather(governorate: str = "Tunis", timeout_sec: int = 5) -> Dict[str, Any]:
+    """Optional regional telemetry context from Open-Meteo with offline fallback."""
+    gov_key = governorate.replace(" ", "_").capitalize()
+    geo = GOVERNORATE_COORDINATES.get(gov_key, GOVERNORATE_COORDINATES["Tunis"])
+    url = (
+        f"https://api.open-meteo.com/v1/forecast?"
+        f"latitude={geo['lat']}&longitude={geo['lon']}&"
+        f"current=temperature_2m,relative_humidity_2m&timezone=Africa%2FTunis"
+    )
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "TuniSkill-DID/1.0 (ISG Tunis)"})
+        with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        current = data.get("current", {})
+        return {
+            "source": "Open-Meteo Live API",
+            "governorate": gov_key,
+            "temperature_c": float(current.get("temperature_2m", 24.0)),
+            "relative_humidity_pct": float(current.get("relative_humidity_2m", 52.0)),
+            "is_live": True,
+        }
+    except Exception as exc:
+        return {
+            "source": f"Offline Fallback ({type(exc).__name__})",
+            "governorate": gov_key,
+            "temperature_c": 24.0,
+            "relative_humidity_pct": 52.0,
+            "is_live": False,
+        }

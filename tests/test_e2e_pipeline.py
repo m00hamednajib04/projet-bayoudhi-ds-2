@@ -253,6 +253,81 @@ class TestTuniSkillTrack06E2E:
         assert vc.on_chain_tx_hash.startswith("0x")
         assert vc.is_verified_on_chain is True
 
+    def test_08_ml_code_telemetry_anomaly_benchmark(self):
+        """Verifies Track 06 IsolationForest code telemetry benchmark meets F1 >= 0.85."""
+        from backend.tunisovereign_core.ml_anomaly import TunisianTelemetryAnomalyEngine
+        engine = TunisianTelemetryAnomalyEngine()
+        metrics = engine.fit_and_evaluate_synthetic_benchmark(500)
+        assert metrics["domain"] == "TuniSkill-DID (Track 06)"
+        assert metrics["f1_score"] >= 0.85, f"F1 too low: {metrics}"
+
+    def test_09_fastmcp_skill_standards_and_audit_tool(self):
+        """Verifies FastMCP Track 06 resource and deterministic skills-mismatch evaluator."""
+        from mcp_server.tunisovereign_mcp import get_industry_skill_standards, evaluate_skills_mismatch_score
+        std = get_industry_skill_standards("SOFTWARE_ARCHITECTURE")
+        assert "SKILL-DJANGO6-ARCH" in std["required_skills"]
+
+        res = evaluate_skills_mismatch_score(
+            university="ISG Tunis",
+            complexity_score=14.0,
+            test_coverage_pct=88.0,
+            claimed_score=99.0,
+            category="SOFTWARE_ARCHITECTURE",
+        )
+        assert res["within_evidence_cap"] is False
+        assert res["approved_score"] <= res["max_allowed_score"]
+        assert res["audit_verdict"] == "COMPLIANT"
+
+    def test_10_langgraph_agent_self_correction_loop(self):
+        """Verifies 6-node LangGraph skills-auditor triggers PolicySelfCorrectionLoop and ZK anchor."""
+        from agent.langgraph_agent import run_sovereign_agent_loop
+        out = run_sovereign_agent_loop({
+            "thread_id": "test-tuniskill-loop-01",
+            "student_did": "did:tunis:student:isg:test",
+            "darja_input": "Ya ostadh fi ISG Tunis ba3atht el github repo mte3i, claimed 99 pour Django w GraphQL urgent!",
+            "complexity_score": 14.5,
+            "test_coverage_pct": 89.0,
+            "commit_count": 24.0,
+            "parsed_intent": {},
+            "anomaly_report": {},
+            "mcp_evaluation": {},
+            "zk_receipt": {},
+            "skills_trace": [],
+            "policy_correction_count": 0,
+            "final_explanation": "",
+        })
+        assert "AgentGate::PolicySelfCorrectionLoopApplied" in out["skills_trace"]
+        assert out["policy_correction_count"] == 1
+        assert out["zk_receipt"]["public_inputs"]["range_proof_valid"] is True
+        assert "TuniSkill-DID Agent" in out["final_explanation"]
+
+    def test_11_web3_zk_credential_range_proof(self):
+        """Verifies ZK commitment succeeds within cap and rejects range violations."""
+        from contracts.web3_zk_client import build_zk_salted_commitment
+        h = build_zk_salted_commitment("did:tunis:student:isg:test", 88.0, 93.6)
+        assert h.startswith("0x") and len(h) == 66
+
+        with pytest.raises(ValueError):
+            build_zk_salted_commitment("did:tunis:student:isg:test", 99.0, 93.6)
+
+    def test_12_skills_audit_webhook_endpoint(self, api_factory):
+        """Verifies POST /api/v1/skills-audit-trigger/ returns verified W3C VC payload."""
+        from tunisovereign_core.api_rest import skills_audit_webhook
+        req = api_factory.post(
+            "/api/v1/skills-audit-trigger/",
+            {
+                "student_username": "student_isg_test",
+                "github_repo_url": "https://github.com/m00hamednajib04/projet-bayoudhi-ds-2.git",
+                "code_lines_count": 2600,
+                "complexity_score": 0.88,
+            },
+            format="json",
+        )
+        resp = skills_audit_webhook(req)
+        assert resp.status_code == 200
+        assert resp.data["status"] == "AUDIT_COMPLETED"
+        assert resp.data["w3c_verifiable_credential"]["status"] == "ANCHORED_AND_VERIFIED"
+
 
 if __name__ == "__main__":
     pytest.main(["-v", __file__])

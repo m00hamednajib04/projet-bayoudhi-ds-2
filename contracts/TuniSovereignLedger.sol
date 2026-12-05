@@ -1,48 +1,49 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
+/// @title TuniSovereignLedger - Track 06 (TuniSkill-DID) W3C Verifiable Credential ZK Registry
 contract TuniSovereignLedger {
-    struct VerifiedSettlement {
+    struct VerifiedCredentialAnchor {
         bytes32 zkCommitmentHash;
-        string governorate;
+        string university;
         string agentThreadId;
-        uint256 allocatedUnits;
-        uint256 maxQuotaUnits;
+        uint256 verifiedScoreBasisPoints;
+        uint256 maxAllowedBasisPoints;
         uint256 timestamp;
         address verifierAgent;
     }
 
-    mapping(bytes32 => VerifiedSettlement) public settlements;
-    bytes32[] public settlementHashes;
+    mapping(bytes32 => VerifiedCredentialAnchor) public credentials;
+    bytes32[] public credentialHashes;
 
-    event SettlementAnchored(
+    event CredentialAnchored(
         bytes32 indexed zkCommitmentHash,
-        string governorate,
+        string university,
         string agentThreadId,
-        uint256 allocatedUnits,
+        uint256 verifiedScoreBasisPoints,
         uint256 timestamp
     );
 
     function anchorZKSettlement(
         bytes32 _zkCommitmentHash,
-        string calldata _governorate,
+        string calldata _university,
         string calldata _agentThreadId,
-        uint256 _allocatedUnits,
-        uint256 _maxQuotaUnits
+        uint256 _verifiedScoreBasisPoints,
+        uint256 _maxAllowedBasisPoints
     ) external {
-        require(_allocatedUnits <= _maxQuotaUnits, "Quota breach rejected by smart contract");
-        require(settlements[_zkCommitmentHash].timestamp == 0, "Commitment already anchored");
+        require(_verifiedScoreBasisPoints <= _maxAllowedBasisPoints, "Score cap breach rejected by smart contract");
+        require(credentials[_zkCommitmentHash].timestamp == 0, "Commitment already anchored");
 
-        settlements[_zkCommitmentHash] = VerifiedSettlement({
+        credentials[_zkCommitmentHash] = VerifiedCredentialAnchor({
             zkCommitmentHash: _zkCommitmentHash,
-            governorate: _governorate,
+            university: _university,
             agentThreadId: _agentThreadId,
-            allocatedUnits: _allocatedUnits,
-            maxQuotaUnits: _maxQuotaUnits,
+            verifiedScoreBasisPoints: _verifiedScoreBasisPoints,
+            maxAllowedBasisPoints: _maxAllowedBasisPoints,
             timestamp: block.timestamp,
             verifierAgent: msg.sender
         });
-        settlementHashes.push(_zkCommitmentHash);
-        emit SettlementAnchored(_zkCommitmentHash, _governorate, _agentThreadId, _allocatedUnits, block.timestamp);
+        credentialHashes.push(_zkCommitmentHash);
+        emit CredentialAnchored(_zkCommitmentHash, _university, _agentThreadId, _verifiedScoreBasisPoints, block.timestamp);
     }
 }
